@@ -1,0 +1,42 @@
+{
+  "description": "Inkling-2-Mini UD-Q4_K_XL (26.4B MoE / ~5.4B active, 24 blocks with blk.6-17 looped x3 = 48 effective passes, 128 experts top-8) + DSpark Q8_0 drafter + mmproj-F16 on RTX 5060 Ti 16GB + RTX 3060 12GB",
+  "gpus": [
+    {"name": "RTX 5060 Ti 16GB", "vram_gib": 15.93, "bw_gbs": 398.3, "tflops": 52.2, "pcie_gbs": 13.62, "display_reserved_gib": 0.25},
+    {"name": "RTX 3060 12GB",    "vram_gib": 12.00, "bw_gbs": 294.7, "tflops": 24.9, "pcie_gbs": 1.69,  "display_reserved_gib": 1.50}
+  ],
+  "p2p": false,
+  "interconnect_gbs": 1.65,
+  "interconnect_latency_us": 125.7,
+  "mfu": 0.35,
+  "n_layers": 48,
+  "hidden_dim": 2304,
+  "act_dtype_bytes": 2,
+  "static_weights_gb": 17.630,
+  "dense_gb": 2.68,
+  "experts_gb": 31.60,
+  "top_k": 8,
+  "n_experts": 128,
+  "lm_head_gb": 0.492,
+  "mmproj_gb": 0.639,
+  "active_params_b": 5.4,
+  "attn_layers": 12,
+  "attn_heads": 24,
+  "head_dim": 128,
+  "kv_bytes_per_token": 26112,
+  "draft_layer_gb": 0.504,
+  "draft_head_gb": 0.492,
+  "draft_weights_total_gb": 0.504,
+  "runtime_overhead_gb": 1.2,
+  "tensor_split": [12, 5],
+  "offloaded_total_gb": 4.332,
+  "offloaded_flops_fraction": 0.083,
+  "boundary_hops": 2,
+  "split_modes": ["single", "expert_ot", "layer"],
+  "spec": [
+    {"drafts": 0, "accept": 1.0},
+    {"drafts": 2, "accept": 2.15},
+    {"drafts": 3, "accept": 2.45}
+  ],
+  "contexts": [4096, 32768, 65536, 114688, 131072],
+  "concurrency": [1]
+}

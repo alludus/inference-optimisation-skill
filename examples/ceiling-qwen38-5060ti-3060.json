@@ -1,0 +1,37 @@
+{
+  "description": "Qwen3.8-27B UD3.1 Q4_K_M (16.56 GB, 64 hybrid layers: 16 GQA + 48 GDN + embedded MTP) on RTX 5060 Ti 16GB (PCIe Gen4 x8) + RTX 3060 12GB (PCIe Gen4 x1, Windows display)",
+  "gpus": [
+    {"name": "RTX 5060 Ti 16GB", "vram_gib": 15.93, "bw_gbs": 398.3, "tflops": 52.2, "pcie_gbs": 13.62, "display_reserved_gib": 0.25},
+    {"name": "RTX 3060 12GB",    "vram_gib": 12.00, "bw_gbs": 294.7, "tflops": 24.9, "pcie_gbs": 1.69,  "display_reserved_gib": 1.50}
+  ],
+  "p2p": false,
+  "interconnect_gbs": 1.65,
+  "interconnect_latency_us": 125.7,
+  "ar_internal_latency_us": 16.0,
+  "ar_factor": 3.85,
+  "mfu": 0.45,
+  "n_layers": 64,
+  "hidden_dim": 5120,
+  "act_dtype_bytes": 2,
+  "dense_gb": 15.478,
+  "experts_gb": 0.0,
+  "lm_head_gb": 1.043,
+  "recurrent_state_gb": 0.096,
+  "active_params_b": 27.0,
+  "attn_layers": 16,
+  "attn_heads": 24,
+  "head_dim": 256,
+  "kv_bytes_per_token": 34816,
+  "draft_layer_gb": 0.043,
+  "draft_head_gb": 0.35,
+  "draft_weights_total_gb": 0.043,
+  "runtime_overhead_gb": 1.35,
+  "tensor_split": [25, 16],
+  "split_modes": ["single", "layer", "tensor"],
+  "spec": [
+    {"drafts": 0, "accept": 1.0},
+    {"drafts": 2, "accept": 2.4}
+  ],
+  "contexts": [4096, 32768, 65536, 188416],
+  "concurrency": [1]
+}

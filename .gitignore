@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+ledger.jsonl
+runs-*.log
+*.server.log
+*.bak*
+.DS_Store
