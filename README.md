@@ -1,5 +1,7 @@
 # Inference Optimisation Skill (`inference-optimisation-skill`)
 
+> **Based on [sybil-solutions/inference-optimisation-skill](https://github.com/sybil-solutions/inference-optimisation-skill)** (MIT). This fork extends the original skill with heterogeneous multi-GPU / narrow-PCIe ceiling modelling, WSL2/WDDM traps and guards, and a real-world dual-GPU case study.
+
 An agent skill and zero-dependency harness for **scientifically hill-climbing local LLM serving throughput** (decode `tok/s`, cold prefill `tok/s`, TTFT, KV capacity, and speculative decoding) on **any hardware**—from clean datacenter nodes and unified-memory laptops to heterogeneous **"Frankenstein" multi-GPU PCs over narrow PCIe links and WSL2**.
 
 Works with any OpenAI-compatible model server: **`llama.cpp` (`llama-server`), vLLM, SGLang, ExLlamaV2/V3 (TabbyAPI), MLX-LM, TensorRT-LLM, Ollama**, and more.
@@ -98,3 +100,11 @@ See [`references/case-study-frankenstein-5060ti-3060-wsl2.md`](references/case-s
 - **+14–17% prefill throughput** (`332 → 388 tok/s`) from fixing Windows PCIe Gen 1 idle ASPM transitions + `.wslconfig` / NVMe swap tuning (**132.5 GB** disk reclaimed via `fstrim` + `Optimize-VHD -Mode Full`).
 - **+8–13% faster MoE + Vision decode** (`53.2 tok/s` greedy, `60.2 tok/s` @ 4k, `~1,210 tok/s` prefill at `96k` ctx) on **Inkling-2-Mini UD-Q4_K_XL** via selective non-looped expert offload (`-ot`) + Markov DSpark `d2` (while catching why `--spec-draft-n-ubatch 512` inflates DSpark buffers 8×).
 - **55–58 tok/s dense 27B + GPU Vision at 128k context** on **Qwen3.8-27B UD3.1 Q4_K_M** via asymmetric TP (`-sm tensor -ts 28,13`), `GGML_CUDA_ALLREDUCE=internal`, and embedded MTP `d2` with `>2.1 GiB` safe WDDM display headroom.
+
+---
+
+## Credits & License
+
+This project is a fork of and based on **[sybil-solutions/inference-optimisation-skill](https://github.com/sybil-solutions/inference-optimisation-skill)** by the Sybil Solutions contributors — the original methodology (ceiling-first hill-climbing, interleaved controls, ledger, qualification gates) and harness come from there. Additions in this fork: heterogeneous multi-GPU/PCIe ceilings, WSL2/WDDM memory and PCIe guards, extra engine gotchas, and the Frankenstein 5060 Ti + 3060 case study.
+
+Released under the [MIT License](LICENSE); the original copyright notice is retained.

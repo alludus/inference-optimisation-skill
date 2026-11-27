@@ -19,6 +19,8 @@ description: >
 
 # Inference optimisation (hill-climbing a model server)
 
+> Based on [sybil-solutions/inference-optimisation-skill](https://github.com/sybil-solutions/inference-optimisation-skill) (MIT), extended with heterogeneous multi-GPU/PCIe and WSL2/WDDM support.
+
 You improve how fast a model server runs on one machine, with evidence.
 The loop is:
 
