@@ -19,6 +19,8 @@ description: >
 
 # Inference optimisation (hill-climbing a model server)
 
+> Audience: AI agents. This file and `references/` are instructions and reference data for an agent tuning local inference, not human documentation.
+>
 > Based on [sybil-solutions/inference-optimisation-skill](https://github.com/sybil-solutions/inference-optimisation-skill) (MIT), extended with heterogeneous multi-GPU/PCIe and WSL2/WDDM support.
 
 You improve how fast a model server runs on one machine, with evidence.
@@ -38,7 +40,7 @@ Detailed references, read when needed:
 - `references/levers.md`: levers by area, ordered by typical payoff, with measured evidence.
 - `references/gotchas.md`: engine- and hardware-specific traps.
 - `references/publishing.md`: qualification gates, pinning, poster and report.
-- `references/case-study-frankenstein-5060ti-3060-wsl2.md`: full real-world case study, WSL2/WDDM tuning, and experiment ledger on a heterogeneous dual-GPU rig (`RTX 5060 Ti 16GB` PCIe x8 + `RTX 3060 12GB` PCIe x1, `Inkling-2-Mini`, `Qwen3.8-27B`).
+- `references/case-study-dual-gpu-pcie-wsl2.md`: measured priors, WSL2/WDDM host fixes and an accepted/rejected experiment ledger for a heterogeneous dual-GPU machine (`RTX 5060 Ti 16GB` PCIe x8 + `RTX 3060 12GB` PCIe x1, `Inkling-2-Mini`, `Qwen3.8-27B`).
 - `scripts/`: an engine-agnostic harness. It has a bench, ceiling calculator, memory watchdog, serialized queue and ledger.
 
 ## 0. Before touching anything

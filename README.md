@@ -1,110 +1,82 @@
-# Inference Optimisation Skill (`inference-optimisation-skill`)
+# inference-optimisation-skill
 
-> **Based on [sybil-solutions/inference-optimisation-skill](https://github.com/sybil-solutions/inference-optimisation-skill)** (MIT). This fork extends the original skill with heterogeneous multi-GPU / narrow-PCIe ceiling modelling, WSL2/WDDM traps and guards, and a real-world dual-GPU case study.
+> **This repository is written for AI agents, not for human reading.** `SKILL.md` and `references/` are instructions and reference data that a coding agent (Claude Code, Gemini CLI, Codex, Cursor…) loads to tune local LLM inference. Its only purpose is improving inference speed on local hardware. This README is the human-facing summary.
 
-An agent skill and zero-dependency harness for **scientifically hill-climbing local LLM serving throughput** (decode `tok/s`, cold prefill `tok/s`, TTFT, KV capacity, and speculative decoding) on **any hardware**—from clean datacenter nodes and unified-memory laptops to heterogeneous **"Frankenstein" multi-GPU PCs over narrow PCIe links and WSL2**.
+Based on [sybil-solutions/inference-optimisation-skill](https://github.com/sybil-solutions/inference-optimisation-skill) (MIT). This fork adds heterogeneous multi-GPU / narrow-PCIe ceiling modelling, WSL2/WDDM traps and guards, and measured data from a dual-GPU machine.
 
-Works with any OpenAI-compatible model server: **`llama.cpp` (`llama-server`), vLLM, SGLang, ExLlamaV2/V3 (TabbyAPI), MLX-LM, TensorRT-LLM, Ollama**, and more.
+## What it does
 
----
+The agent tunes a local OpenAI-compatible model server (`llama.cpp`, vLLM, SGLang, ExLlama/TabbyAPI, MLX-LM, TensorRT-LLM, Ollama) for decode tok/s, prefill tok/s, TTFT, KV capacity and speculative decoding. It follows a fixed loop:
 
-## Why This Skill Exists
+1. Inventory the hardware: GPUs, PCIe generation and width, P2P vs host bounce, display VRAM, WSL2 RAM.
+2. Measure bandwidth and FLOPs, then compute the theoretical ceiling (`scripts/ceiling.py`).
+3. Change one setting at a time.
+4. Benchmark against controls on both sides (`control → candidate → control`) with VRAM and PCIe guards (`scripts/bench.py`).
+5. Check long-context retrieval and output quality, then keep or reject the change in a ledger.
+6. Pin and publish the winning config.
 
-Most local LLM "tuning" fails for three reasons:
-1. **Guessing flags without knowing the hardware ceiling** (e.g., trying to fix a `1.65 GB/s` PCIe Gen 4 x1 all-reduce bottleneck with sampler flags, or splitting a model across two GPUs when it fits on one).
-2. **Silent environment traps**—especially on **Windows 11 + WSL2 (WDDM)**, where `nvidia-smi --query-compute-apps` reports `Not available`, exceeding VRAM on a display GPU **silently** spills into system DDR over PCIe instead of failing `cudaMalloc` (collapsing `51 tok/s → 2.8 tok/s`), and `Balanced` power plans downclock PCIe links to Gen 1 at idle.
-3. **Run-to-run noise (±5–10%)** masquerading as wins or regressions when runs aren't interleaved (`control → candidate → control`) or when streamed SSE chunks are counted instead of server token usage.
+It exists because local tuning usually goes wrong in three ways:
+- **Flags are guessed without knowing the hardware limit**, for example tuning samplers when the real bottleneck is a 1.65 GB/s PCIe x1 link.
+- **WSL2/WDDM hides problems.** Per-process VRAM is not reported, and overflowing VRAM on a display GPU silently spills to system RAM instead of failing (51 → 2.8 tok/s). The `Balanced` power plan drops PCIe links to Gen1 at idle.
+- **Noise (±5–10%) is mistaken for real gains** when runs aren't interleaved with controls or tokens are counted per streamed chunk.
 
-This skill enforces a disciplined 6-step engineering loop:
-
-```text
-1. Inventory real topology (GPUs, PCIe gen/width, P2P vs. host-bounce, display VRAM, WSL2/RAM)
-2. Measure real bandwidth & FLOPs -> compute theoretical ceilings (`scripts/ceiling.py`)
-3. Change ONE lever at a time
-4. Benchmark with interleaved controls (`ctl -> cand -> ctl`) & WDDM/VRAM guards (`scripts/bench.py`)
-5. Verify NIAH long-context retrieval + non-degenerate output -> keep or reject in ledger
-6. Qualify & publish pinned config
-```
-
----
-
-## Repository Structure
+## Layout
 
 ```text
-inference-optimisation-skill/
-├── SKILL.md                                                # Main agent instructions (Claude Code, Antigravity, Cursor, Codex)
-├── scripts/
-│   ├── ceiling.py                                          # Single-GPU, unified-memory & heterogeneous multi-GPU/PCIe ceiling calculator
-│   ├── bench.py                                            # Stdlib-only OpenAI benchmark harness (t_last-t_first, llama.cpp timings, NIAH, PCIe/WDDM guards)
-│   ├── mem.sh                                              # Memory probe supporting Docker, PIDs, TCP ports, Linux DRM & WSL2/WDDM fallback
-│   └── queue.sh                                            # flock-serialized GPU benchmark queue
-├── references/
-│   ├── ceilings.md                                         # Decode, prefill, speculative & PCIe all-reduce ceiling formulas
-│   ├── levers.md                                           # Ranked optimization levers with measured evidence
-│   ├── gotchas.md                                          # Engine, GPU, PCIe & WSL2/WDDM traps (MTP vs. DSpark, silent VRAM spill, VHDX trim)
-│   ├── methodology.md                                      # Noise control, token counting & long-context NIAH verification
-│   ├── publishing.md                                       # Qualification gates & reproducible pinning
-│   └── case-study-frankenstein-5060ti-3060-wsl2.md         # Full real-world dual-GPU (Blackwell + Ampere over PCIe x8 + x1) WSL2 hill-climb
-└── examples/
-    ├── ceiling-inkling2mini-5060ti-3060.json               # Looped MoE + DSpark ceiling model on RTX 5060 Ti + RTX 3060
-    ├── ceiling-qwen38-5060ti-3060.json                     # Hybrid dense/GDN 27B + MTP ceiling model (TP vs. PP over PCIe x1)
-    ├── ceiling-ornith-b390.json                            # Unified-memory Intel Arc iGPU ceiling example
-    ├── config-existing-server.json                         # Minimal bench.py config for a running server
-    ├── config-sglang-docker.json                           # Full bench.py config with launch/stop & memory watchdog
-    └── test_image.png                                      # Synthetic vision NIAH smoke-test asset ("COBALT-4826" + geometric shapes)
+SKILL.md                                   Agent instructions (entry point)
+scripts/
+  ceiling.py                               Ceiling calculator: single GPU, unified memory, multi-GPU over PCIe
+  bench.py                                 Stdlib-only benchmark harness with ledger, NIAH and VRAM/PCIe guards
+  mem.sh                                   Memory probe (Docker, PID, port, DRM, WSL2/WDDM fallback)
+  queue.sh                                 Lock-serialized GPU job queue
+references/
+  ceilings.md                              Decode, prefill, speculative and PCIe all-reduce formulas
+  levers.md                                Optimisation levers ranked by typical payoff
+  gotchas.md                               Engine, GPU, PCIe and WSL2/WDDM traps
+  methodology.md                           Noise control, token counting, long-context checks
+  publishing.md                            Qualification gates and pinning
+  case-study-dual-gpu-pcie-wsl2.md         Measured data and experiment ledger from a dual-GPU WSL2 machine
+examples/
+  ceiling-*.json                           Ceiling-calculator inputs
+  config-*.json                            bench.py configs
+  test_image.png                           Vision needle test image
 ```
 
----
+## Install
 
-## Installation
-
-Clone this repository into your AI coding agent's skills directory:
+Clone into your agent's skills directory:
 
 ```bash
-# Antigravity / Gemini CLI
-git clone https://github.com/alludus/inference-optimisation-skill.git ~/.gemini/config/skills/inference-optimisation
-
 # Claude Code
 git clone https://github.com/alludus/inference-optimisation-skill.git ~/.claude/skills/inference-optimisation
+
+# Gemini CLI
+git clone https://github.com/alludus/inference-optimisation-skill.git ~/.gemini/config/skills/inference-optimisation
 ```
 
----
+Then ask the agent to optimise or benchmark your model server.
 
-## Quick Start (Standalone CLI)
+## Running the scripts by hand
 
-All scripts use **Python 3 standard library only** + `bash`:
+Python 3 standard library and bash only.
 
-### 1. Compute Theoretical Ceilings (Single-GPU or Heterogeneous Multi-GPU)
 ```bash
-python3 scripts/ceiling.py examples/ceiling-qwen38-5060ti-3060.json
-python3 scripts/ceiling.py examples/ceiling-inkling2mini-5060ti-3060.json
-```
-
-### 2. Probe GPU / Host Memory & WDDM State
-```bash
-bash scripts/mem.sh --json gpus
-bash scripts/mem.sh port:8080
-```
-
-### 3. Run Interleaved A/B Benchmarks (`ctl-a → candidate → ctl-b`)
-```bash
+python3 scripts/ceiling.py examples/ceiling-qwen38-5060ti-3060.json      # theoretical ceilings
+bash scripts/mem.sh --json gpus                                         # GPU / host memory state
 BENCH_FLAGS="--long 65536 --skip-cN" bash scripts/queue.sh ctl-a candidate ctl-b
-python3 scripts/bench.py show ledger.jsonl
+python3 scripts/bench.py show ledger.jsonl                              # view results
 ```
 
----
+## Measured results in the reference data
 
-## Real-World Case Study: "Frankenstein" Dual-GPU WSL2 Rig
+On an i5-13400F + 32 GB DDR5 + RTX 5060 Ti 16 GB (PCIe Gen4 x8) + RTX 3060 12 GB (PCIe Gen4 x1, display, no P2P) under WSL2:
 
-See [`references/case-study-frankenstein-5060ti-3060-wsl2.md`](references/case-study-frankenstein-5060ti-3060-wsl2.md) for a complete walkthrough on an **Intel Core i5-13400F + 32 GB DDR5 + RTX 5060 Ti 16 GB (PCIe Gen4 x8) + RTX 3060 12 GB (PCH PCIe Gen4 x1, Windows Display ON, No P2P)** running `Ubuntu-24.04` on WSL2:
-- **+14–17% prefill throughput** (`332 → 388 tok/s`) from fixing Windows PCIe Gen 1 idle ASPM transitions + `.wslconfig` / NVMe swap tuning (**132.5 GB** disk reclaimed via `fstrim` + `Optimize-VHD -Mode Full`).
-- **+8–13% faster MoE + Vision decode** (`53.2 tok/s` greedy, `60.2 tok/s` @ 4k, `~1,210 tok/s` prefill at `96k` ctx) on **Inkling-2-Mini UD-Q4_K_XL** via selective non-looped expert offload (`-ot`) + Markov DSpark `d2` (while catching why `--spec-draft-n-ubatch 512` inflates DSpark buffers 8×).
-- **55–58 tok/s dense 27B + GPU Vision at 128k context** on **Qwen3.8-27B UD3.1 Q4_K_M** via asymmetric TP (`-sm tensor -ts 28,13`), `GGML_CUDA_ALLREDUCE=internal`, and embedded MTP `d2` with `>2.1 GiB` safe WDDM display headroom.
+- **+14–17% prefill** (332 → 388 tok/s) from switching Windows to `High performance`, which stops PCIe links idling at Gen1.
+- **Inkling-2-Mini (MoE):** 53.2 tok/s greedy decode, ~1,210 tok/s prefill at 96k context, using selective expert offload (`-ot`) and a DSpark `d2` drafter.
+- **Qwen3.8-27B (dense):** 55–58 tok/s decode with vision at 128k context, using asymmetric tensor split (`-sm tensor -ts 28,13`), `GGML_CUDA_ALLREDUCE=internal` and MTP `d2`.
 
----
+Details, including rejected experiments, are in [`references/case-study-dual-gpu-pcie-wsl2.md`](references/case-study-dual-gpu-pcie-wsl2.md).
 
-## Credits & License
+## Credits & license
 
-This project is a fork of and based on **[sybil-solutions/inference-optimisation-skill](https://github.com/sybil-solutions/inference-optimisation-skill)** by the Sybil Solutions contributors — the original methodology (ceiling-first hill-climbing, interleaved controls, ledger, qualification gates) and harness come from there. Additions in this fork: heterogeneous multi-GPU/PCIe ceilings, WSL2/WDDM memory and PCIe guards, extra engine gotchas, and the Frankenstein 5060 Ti + 3060 case study.
-
-Released under the [MIT License](LICENSE); the original copyright notice is retained.
+Based on [sybil-solutions/inference-optimisation-skill](https://github.com/sybil-solutions/inference-optimisation-skill) by the Sybil Solutions contributors, which provides the original method (ceiling first, interleaved controls, ledger, qualification gates) and harness. Released under the [MIT License](LICENSE); the original copyright notice is retained.

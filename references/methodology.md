@@ -45,7 +45,7 @@ Most "wins" and "regressions" in inference tuning are measurement errors. In eve
 
 - On unified memory (Apple, Intel/AMD iGPU, GB10/Spark-class), GPU allocations bypass cgroup accounting. A MemAvailable delta showed 14 GiB where the real footprint was 29.4 GiB.
 - Sum driver residency (Linux DRM: `drm-resident-*` in `/proc/<pid>/fdinfo`, deduplicated by `drm-client-id`) plus cgroup `anon`.
-- **On WSL2 / Windows WDDM:** per-process `nvidia-smi --query-compute-apps` is unsupported (`Not available in WDDM driver model`), and over-allocating VRAM silently spills to host DDR over PCIe instead of failing `cudaMalloc`. Track per-GPU device-total `memory.used` (`scripts/mem.sh --json`), verify idle baseline VRAM before starting (catching stray `ComfyUI`/TTS contexts), and enforce per-GPU caps leaving ≥1.5 GiB free on display GPUs.
+- **On WSL2 / Windows WDDM:** per-process `nvidia-smi --query-compute-apps` is unsupported (`Not available in WDDM driver model`), and over-allocating VRAM silently spills to host DDR over PCIe instead of failing `cudaMalloc`. Track per-GPU device-total `memory.used` (`scripts/mem.sh --json`), verify idle baseline VRAM before starting (catching stray background GPU contexts), and enforce per-GPU caps leaving ≥1.5 GiB free on display GPUs.
 - **Record PCIe link state & replay counters:** snapshot `pcie.link.gen.current`, `pcie.link.width.current`, and `nvidia-smi -q` `Replays Since Reset` before and after every benchmark run (plus `dmesg` on native Linux or `Microsoft-Windows-WHEA-Logger` on Windows/WSL2). Void any run where link width downgraded or WDDM spilled.
 - Track the peak with a ~1–5 s sampler, and kill the run at the cap.
 

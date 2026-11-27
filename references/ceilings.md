@@ -63,7 +63,7 @@ When multi-GPU is required (`scripts/ceiling.py` with `"gpus"` array):
    ```
    prefill_pcie_ceiling = interconnect_bw / (2 × n_layers × ar_factor × hidden_dim × dtype_bytes)
    ```
-   On PCIe Gen4 x1 (`1.65 GB/s`, 64 layers, `hidden=5120`, FP16 host-bounce `ar_factor=2`, `~2.62 MB/tok` per direction / `~5.0 MB/tok` R+W), `prefill_pcie_ceiling ≈ 330 tok/s`, matching the measured **`332 tok/s`**!
+   On PCIe Gen4 x1 (`1.65 GB/s`, 64 layers, `hidden=5120`, FP16 host-bounce `ar_factor=2`, `~2.62 MB/tok` per direction / `~5.0 MB/tok` R+W), `prefill_pcie_ceiling ≈ 330 tok/s`, matching the measured **`332 tok/s`**.
 
 ## TTFT, startup, KV
 
